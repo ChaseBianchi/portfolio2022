@@ -91,45 +91,68 @@
   .site-header { gap: .75rem; }
 }
 
-/* Project illustrations */
-.case-list a { grid-template-columns: 2rem 24% minmax(0, 1fr) 12rem 1.5rem; gap: 1.5rem; }
-.case-list .case-cat { grid-area: 2 / 3; align-self: start; }
-.case-list a > div:first-of-type { grid-area: 1 / 3; align-self: end; }
-.case-list .case-figure { grid-area: 1 / 4 / 3; }
-.case-list .case-arrow { grid-area: 1 / 5 / 3; }
-.case-list .case-no { grid-area: 1 / 1 / 3; }
-.architecture {
-  grid-area: 1 / 2 / 3;
-  display: block;
-  width: 100%;
-  border-radius: 10px;
-  background:
-    radial-gradient(circle, #ffffff1b .85px, transparent 1px) center / 14px 14px,
-    radial-gradient(ellipse, color-mix(in srgb, var(--signal) 12%, #0c1015), #0c1015 78%);
-  stroke-linejoin: round;
-  stroke: var(--signal);
-  stroke-width: 1.65;
-  fill: #10151b;
+/* A single fine line links the four project marks. */
+#work .section-head { margin-bottom: 1.6rem; }
+#work h2 { text-wrap: balance; }
+.case-list { --mark: 2.8rem; --inset: 1.9rem; --space: 1.8rem; border: 0; }
+.case-list a {
+  grid-template-columns: var(--mark) minmax(0, 1.5fr) minmax(0, 1fr) 13.5rem 1.5rem;
+  column-gap: var(--space);
+  padding-block: var(--inset);
+  border: 0;
 }
-.traces { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--signal) 46%, transparent)); }
-.traces path:not([d$="Z"]) { fill: none; }
-.traces circle { fill: var(--signal); stroke: none; }
-main:not(.motion-still) .architecture:not(.shown) .traces { opacity: 0; }
-.architecture.shown path { animation: wire 1.4s .15s ease-out backwards; }
-.architecture.shown circle { animation: light-up .8s .65s backwards; }
-@keyframes wire { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
-@keyframes light-up { from { opacity: .15; } 60% { fill: white; } }
+.case-list .case-no { display: none; }
+.case-list a:hover { padding-left: 0; }
+.case-list a::before {
+  left: calc(var(--mark) + var(--space));
+  width: auto;
+  bottom: auto;
+  height: 1px;
+  right: 0;
+  background: var(--line);
+  transition: none;
+}
+.case-list a:hover::before { width: auto; }
+.case-list li:not(:last-child) a::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--inset) + var(--mark) + .5rem);
+  left: calc(var(--mark) / 2);
+  height: calc(100% - var(--mark) - 1rem);
+  width: 1px;
+  background: linear-gradient(var(--accent), var(--line) 85%);
+  transform-origin: top;
+}
+.architecture {
+  grid-area: 1 / 1;
+  align-self: start;
+  width: var(--mark);
+  height: var(--mark);
+  stroke: var(--ink);
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+.architecture path:last-child { stroke: var(--accent); stroke-width: 2; }
+main:not(.motion-still) .architecture.shown path:last-child { animation: draw-detail .75s ease-out backwards; }
+main:not(.motion-still) .case-list a:has(.shown)::after { animation: connect .7s .25s ease-out backwards; }
+@keyframes draw-detail { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes connect { from { transform: scaleY(0); } }
+.case-list a:is(:hover, :focus-visible) .architecture { stroke: var(--accent); }
+.case-list a:is(:hover, :focus-visible) .case-arrow { transform: translateX(3px); }
 @media (max-width: 1080px) {
-  .case-list a { grid-template-columns: 1.5rem 24% minmax(0, 1fr) 10rem 1.5rem; gap: 1rem; }
-  .case-list a > div:first-of-type { grid-row: 1 / 3; align-self: center; }
+  .case-list a { grid-template-columns: var(--mark) minmax(0, 1fr) 12rem 1.5rem; }
 }
 @media (max-width: 760px) {
-  .case-list a { grid-template-columns: 1.5rem 1fr 1.4rem; gap: 1rem .6rem; }
-  .case-list .case-no { grid-area: 2 / 1; }
-  .case-list a > div:first-of-type { grid-area: 2 / 2; }
-  .case-list .case-figure { grid-area: 3 / 2 / auto / 4; }
-  .case-list .case-arrow { grid-area: 2 / 3; }
-  .architecture { grid-area: 1 / 1 / auto / -1; max-height: 200px; }
+  .case-list { --mark: 2rem; --inset: 1.35rem; --space: .95rem; }
+  .case-list a { grid-template-columns: var(--mark) minmax(0, 1fr) 1.2rem; row-gap: .6rem; }
+  .case-list h3 { margin-bottom: .35rem; }
+  .case-list p { font-size: .91rem; line-height: 1.5; }
+  .case-list .case-figure { grid-column: 2 / -1; font-size: .83rem; line-height: 1.5; }
+  .case-figure strong { display: inline; font: 600 .85rem var(--mono); color: var(--accent); margin-right: .5em; }
+  .case-figure small { display: inline; }
+  .architecture { stroke-width: 2; }
 }
 
 /* Career line, with a lit leading edge between milestones */
@@ -265,7 +288,7 @@ main:not(.motion-still) .starting-points details[open] p { animation: rise .32s 
   .bet-presets { gap: .2rem; }
   .bet-presets button { font-size: .68rem; padding-inline: 0; }
 }
-.motion-still :is(.traces *, .card, .lab-verdict *, .graph *, .pulse, .reveal) {
+.motion-still :is(.card, .lab-verdict *, .graph *, .pulse, .reveal) {
   animation: none !important;
   transition: none;
 }

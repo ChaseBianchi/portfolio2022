@@ -50,7 +50,7 @@ test('a horizontal swipe changes studies on a narrow phone', async ({ page, isMo
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('preview navigation keeps the diagrams, career line, poker table and contact effect', async ({ page }) => {
+test('preview navigation keeps the compact work list, career line, poker table and contact topics', async ({ page, isMobile }) => {
   await page.goto('/?motion=convergence')
   const diagrams = page.locator('.architecture')
   await expect(diagrams).toHaveCount(4)
@@ -58,6 +58,10 @@ test('preview navigation keeps the diagrams, career line, poker table and contac
   await page.locator('#nav-links a', { hasText: 'Work' }).click()
   await expect(page).toHaveURL(/motion=convergence#work$/)
   await expect(diagrams.first()).toHaveClass(/shown/)
+  if (isMobile) {
+    expect(await diagrams.first().evaluate(el => el.getBoundingClientRect().width)).toBeLessThanOrEqual(36)
+    expect(await page.locator('.case-list').evaluate(el => el.clientHeight <= innerHeight)).toBe(true)
+  }
   await page.locator('.route li').last().scrollIntoViewIfNeeded()
   await expect(page.locator('.route li').first()).toHaveClass(/reached/)
   await page.locator('.lab-table').scrollIntoViewIfNeeded()
@@ -71,7 +75,7 @@ test('preview navigation keeps the diagrams, career line, poker table and contac
   await expect(topics.first().locator('p')).toBeVisible()
   const message = page.locator('#contact textarea')
   await message.fill('We are working on our review process.')
-  await topics.nth(1).locator('summary').click()
+  await topics.nth(1).locator('summary').press('Enter')
   await expect(topics.nth(1).locator('p')).toContainText('one change')
   await expect(topics.first().locator('p')).toBeHidden()
   await expect(message).toHaveValue('We are working on our review process.')

@@ -1,57 +1,22 @@
-// The case illustrations are decorative. The project, metric and link stay in HTML.
-const path = d => `<path d="${d}" pathLength="1"/>`;
-const node = (x, y, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
-const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
-const group = (x, y, content) => `<g transform="translate(${x} ${y})">${content}</g>`;
-
-// Independent branches pass through two review gates.
-function delivery() {
-  const gate = x => group(x, 78, path('M-14 0 0-17 14 0 0 17Z') + node(0, 0));
-  return [-1, 0, 1].map(i => {
-    const y = 78 + i * 44;
-    return path(`M45 ${y} C103 ${y} 88 78 141 78 S183 ${y} 210 ${y} S243 78 279 78 H375`) +
-      node(45, y) + node(210, y, 6);
-  }).join('') + gate(141) + gate(279) + node(375, 78, 9);
-}
-
-// A shared core distributes context to the tools around it.
-function hub() {
-  return repeat(12, i => {
-    const a = i * Math.PI / 6;
-    const x = 210 + 157 * Math.cos(a), y = 78 + 57 * Math.sin(a);
-    return path(`M210 78 Q${210 + 80 * Math.cos(a + .65)} ${78 + 43 * Math.sin(a + .65)} ${x} ${y}`) +
-      node(x, y, i % 2 ? 3 : 6);
-  }) + path('M177 60 210 42 243 60V96L210 114 177 96Z') +
-    path('M177 60 210 78 243 60 M210 78V114') + node(210, 78, 6);
-}
-
-// Eleven reusable training modules assemble into a staircase.
-function training() {
-  return repeat(11, i => group(55 + 31 * i, 115 - i * 8,
-    path('M-25 0 0-12 25 0V9L0 21 -25 9Z') +
-    path('M-25 0 0 12 25 0M0 12V21') + node(0, 0, 2.5)));
-}
-
-function enterprise() {
-  const stack = (x, y) => group(x, y, repeat(3, i => group(0, -i * 15,
-    path('M-43 0 0-20 43 0V8L0 28 -43 8Z') + path('M-43 0 0 20 43 0') + node(25, 13, 2))));
-  return path('M80 93H340 M80 93 210 58 340 93 M80 93 210 128 340 93') +
-    stack(80, 93) + stack(340, 93) + stack(210, 69) + node(210, 128, 5);
-}
-
-const projects = {
-  'agentic-delivery': ['#ff9863', delivery],
-  'ai-hub': ['#59ead0', hub],
-  'developer-enablement': ['#bf9bff', training],
-  'enterprise-engineering': ['#7cbfff', enterprise],
+// Each mark builds on the same isometric tile, from one plane to a cluster.
+const tile = 'M24 6 42 16 24 26 6 16Z';
+const cube = tile + ' M6 16V33L24 43 42 33V16 M24 26V43';
+const marks = {
+  'agentic-delivery': [tile + ' M6 24 24 34 42 24', 'M6 32 24 42 42 32'],
+  'ai-hub': [cube, 'M24 16V26 M15 31 24 26 33 31'],
+  'developer-enablement': ['M6 23 12 20V15L18 12V7L24 4 42 14V32L24 42 6 32Z M6 23 24 33V42 M12 15 30 25 M12 20 30 30 M18 12 36 22',
+    'M18 7 36 17 42 14 M36 17V22L30 25V30L24 33'],
+  'enterprise-engineering': ['M24 3 44 14 44 34 24 45 4 34V14Z M4 14 24 25 44 14 M24 25V45',
+    'M14 9 34 20V40 M34 9 14 20V40 M4 24 24 35 44 24'],
 };
+
 for (const link of document.querySelectorAll('.case-list a')) {
-  const project = projects[link.pathname.split('/')[2]];
-  if (!project) continue;
-  const [ink, draw] = project;
-  link.insertAdjacentHTML('beforeend', `
-    <svg class="architecture" style="--signal:${ink}" viewBox="0 0 420 156" aria-hidden="true">
-      <g class="traces">${draw()}</g>
+  const mark = marks[link.pathname.split('/')[2]];
+  if (!mark) continue;
+  link.insertAdjacentHTML('afterbegin', `
+    <svg class="architecture" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="${mark[0]}"/>
+      <path d="${mark[1]}" pathLength="1"/>
     </svg>`);
 }
 
