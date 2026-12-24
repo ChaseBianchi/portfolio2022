@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test'
+
+test('motion studies are opt-in, shareable and compatible with the delivery run', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.studies')).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?motion=convergence')
+  const menu = page.getByRole('combobox', { name: 'Motion study' })
+  const canvas = page.locator('.studies canvas')
+  const picture = () => canvas.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  await expect(page.getByRole('button', { name: 'Play motion' })).toBeVisible()
+  const drawings = new Set<string>()
+  for (let i = 0; i < 8; i++) {
+    drawings.add(await picture())
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.getByRole('button', { name: 'Next study' }).click()
+  }
+  expect(drawings.size).toBe(8)
+  await expect(menu).toHaveValue('convergence')
+  await page.getByRole('button', { name: 'Previous study' }).click()
+  await expect(menu).toHaveValue('thousand')
+  await menu.selectOption('layers')
+  await expect(page).toHaveURL(/motion=layers$/)
+  await page.reload()
+  await expect(menu).toHaveValue('layers')
+  const still = await picture()
+  await page.getByRole('button', { name: 'Play motion' }).click()
+  await expect.poll(async () => (await picture()) !== still).toBe(true)
+  await page.getByRole('button', { name: 'Pause motion' }).click()
+  await page.getByRole('link', { name: /Try the delivery/ }).click()
+  await page.getByRole('link', { name: /Brief me on Chase/ }).click()
+  await page.getByRole('button', { name: 'Approve plan' }).click()
+  await page.getByRole('button', { name: 'Ship it' }).click()
+  await expect(page.locator('[data-run-status]')).toHaveText('Shipped')
+})
+
+test('a horizontal swipe changes studies on a narrow phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/?motion=orbit')
+  const canvas = page.locator('.studies canvas')
+  await expect(canvas).toBeInViewport()
+  const box = (await canvas.boundingBox())!
+  const touch = await page.context().newCDPSession(page)
+  const y = box.y + box.height / 2
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 260, y }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 90, y }] })
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(page).toHaveURL(/motion=thousand$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
