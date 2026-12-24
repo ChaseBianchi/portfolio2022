@@ -159,7 +159,43 @@ main:not(.motion-still) .architecture:not(.shown) .traces { opacity: 0; }
   .route li:not(:last-child)::after { top: 10px; left: -2px; width: 3px; height: calc(100% * var(--travel)); }
 }
 .motion-still .route li { --travel: 1 !important; }
-.gather { width: 100%; max-width: 32rem; display: block; color: var(--accent); margin-bottom: 1.25rem; }
+
+/* The final decision leads directly into the contact section. */
+.band:has(#contact) { background: color-mix(in srgb, var(--ink) 6%, var(--paper)); }
+#contact { align-items: center; }
+#contact h2 { max-width: 15ch; text-wrap: balance; margin-bottom: 1rem; }
+#contact .email-link { margin-top: 1.3rem; }
+.starting-points { margin-top: 1.6rem; border-top: 1px solid var(--line); }
+.starting-points details { border-bottom: 1px solid var(--line); }
+.starting-points summary {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr 1rem;
+  gap: .5rem;
+  align-items: center;
+  padding: 1rem 0;
+  cursor: pointer;
+  list-style: none;
+  font: clamp(1.35rem, 2.1vw, 1.8rem)/1.12 var(--serif);
+}
+.starting-points summary::-webkit-details-marker { display: none; }
+.starting-points summary span { font: .75rem var(--mono); color: var(--muted); }
+.starting-points summary::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+              linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
+}
+.starting-points details[open] summary::after { background-size: 100% 1.5px, 0 0; }
+.starting-points :is(summary:hover, details[open] summary, details[open] summary span) { color: var(--accent); }
+.starting-points p {
+  margin: 0 1rem 1.3rem 2rem;
+  max-width: 46ch;
+  color: var(--ink);
+  font-size: .98rem;
+  line-height: 1.6;
+}
+main:not(.motion-still) .starting-points details[open] p { animation: rise .32s ease-out both; }
 
 /* A felt inset and a staggered deal, then one face-down river flip. */
 .lab-table { border: 1px solid var(--line); border-radius: 16px; }

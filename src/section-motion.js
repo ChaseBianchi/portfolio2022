@@ -73,77 +73,41 @@ window.addEventListener('resize', traceRoute);
 new ResizeObserver(traceRoute).observe(document.querySelector('.route'));
 traceRoute();
 
-// Scattered points collapse into a single light above the invitation.
-const field = document.createElement('canvas');
-field.className = 'gather';
-field.width = 960;
-field.height = 272;
-field.setAttribute('aria-hidden', 'true');
-document.querySelector('#contact h2').before(field);
-const ctx = field.getContext('2d');
-const points = Array.from({ length: 230 }, (_, i) => ({
-  x: Math.sin(i * 32.17) * 444,
-  y: Math.sin(i * 2.781) * 115,
-  delay: (i % 17) / 55,
-}));
+// Give the visitor a concrete starting point without changing their message.
+document.querySelector('#focus').parentElement.remove();
+const contact = document.querySelector('#contact');
+contact.querySelector('.eyebrow span').textContent = '04';
+const title = contact.querySelector('h2');
+title.innerHTML = 'What’s slowing <em>your team down?</em>';
+title.nextElementSibling.textContent = 'Pick a problem to see where I’d start.';
+const topics = [
+  ['We can’t trust the AI output.',
+    'I’d take the last three mistakes a reviewer caught and turn them into tests. Then we can tell if the next change actually helped.'],
+  ['Reviews take longer than the work.',
+    'I’d follow one change from the first commit to release. Where did it sit, and what information would’ve let the next person say yes?'],
+  ['Nobody uses the tool we built.',
+    'I’d watch someone do the job the old way. The first time they reach for a workaround, I’d ask what it gives them that the new tool doesn’t.'],
+];
+const questions = document.createElement('div');
+questions.className = 'starting-points';
+questions.innerHTML = topics.map(([problem, response], i) => `
+  <details name="problem" ${i === 0 ? 'open' : ''}>
+    <summary><span aria-hidden="true">0${i + 1}</span>${problem}</summary>
+    <p>${response}</p>
+  </details>`).join('');
+contact.querySelector('.email-link').before(questions);
+contact.querySelector('h3').textContent = 'Get in touch.';
+contact.querySelector('textarea').placeholder = 'What have you tried so far?';
 
-function gather(t) {
-  ctx.clearRect(0, 0, 960, 272);
-  ctx.save();
-  ctx.translate(480, 136);
-  const color = getComputedStyle(field).color;
-  ctx.fillStyle = ctx.strokeStyle = color;
-  for (const { x, y, delay } of points) {
-    const remaining = 1 - Math.max(0, t - delay) / (1 - delay);
-    const scale = remaining ** 2 * (3 - 2 * remaining);
-    ctx.globalAlpha = .75 * Math.min(1, scale * 6);
-    ctx.beginPath();
-    ctx.arc(x * scale, y * scale + 45 * Math.sin(x) * Math.sin(scale * Math.PI), 2.8, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 24;
-  ctx.lineWidth = 2;
-  const flare = 1 + .6 * Math.exp(-(((t - .8) * 12) ** 2));
-  ctx.scale(flare, flare);
-  ctx.fill(new Path2D('M-280 0 C-14 -4 -5 -4 0 -62 C5 -4 14 -4 280 0 C14 4 5 4 0 62 C-5 4 -14 4 -280 0'));
-  ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, 2 * Math.PI);
-  ctx.fillStyle = '#fff0ce';
-  ctx.fill();
-  for (const r of [26, 51, 76]) {
-    ctx.globalAlpha = 12 / r;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, 2 * Math.PI);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-const main = document.querySelector('main');
-let frame, started;
-function finish() {
-  cancelAnimationFrame(frame);
-  gather(1);
-}
-function animate(now) {
-  started ??= now;
-  const t = Math.min(1, (now - started) / 2150);
-  gather(t);
-  if (t < 1) frame = requestAnimationFrame(animate);
-}
 const reveal = new IntersectionObserver(entries => {
   for (const { target, isIntersecting } of entries) {
     if (!isIntersecting) continue;
     reveal.unobserve(target);
-    if (target === field && !main.classList.contains('motion-still')) frame = requestAnimationFrame(animate);
     target.classList.add('shown');
   }
 }, { rootMargin: '0px 0px -16% 0px' });
-for (const element of document.querySelectorAll('.architecture, .lab-cards, .gather')) reveal.observe(element);
-document.addEventListener('themechange', finish);
+for (const element of document.querySelectorAll('.architecture, .lab-cards')) reveal.observe(element);
+
 export function setSectionMotion(playing) {
-  main.classList.toggle('motion-still', !playing);
-  if (!playing) finish();
+  document.querySelector('main').classList.toggle('motion-still', !playing);
 }
