@@ -1,5 +1,6 @@
 import './styles/motion.css';
 import { scenes } from './scenes.js';
+import { setSectionMotion } from './section-motion.js';
 
 const hero = document.querySelector('.hero');
 const figure = document.createElement('figure');
@@ -48,6 +49,12 @@ function sync() {
   if (visible && playing && !document.hidden) frame = requestAnimationFrame(tick);
 }
 
+function playback(enabled) {
+  playing = enabled;
+  setSectionMotion(playing);
+  sync();
+}
+
 function show(index) {
   current = (index + scenes.length) % scenes.length;
   const scene = scenes[current];
@@ -71,8 +78,10 @@ if (ctx) {
   menu.onchange = () => show(menu.selectedIndex);
   prev.onclick = () => show(current - 1);
   next.onclick = () => show(current + 1);
-  play.onclick = () => { playing = !playing; sync(); };
-  reduced.onchange = () => { playing = !reduced.matches; sync(); };
+  // In-page navigation should keep the selected preview and its playback state.
+  document.querySelectorAll('.nav-links a[href^="/#"]').forEach(link => link.setAttribute('href', link.hash));
+  play.onclick = () => playback(!playing);
+  reduced.onchange = () => playback(!reduced.matches);
   document.addEventListener('visibilitychange', sync);
 
   let start;
@@ -96,5 +105,5 @@ if (ctx) {
     sync();
   }).observe(canvas);
   show(Math.max(0, scenes.findIndex(scene => scene.id === url.searchParams.get('motion'))));
-  sync();
+  playback(playing);
 }
