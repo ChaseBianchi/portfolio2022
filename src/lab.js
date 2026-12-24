@@ -45,6 +45,7 @@
   let spot = null;
   let runs = [];
   let timers = [];
+  let chartObserver;
 
   // Net result of calling `bet` when `card` comes on the river.
   const result = (card, bet) => (spot.rivers.win.includes(card) ? spot.pot + bet : spot.rivers.tie.includes(card) ? spot.pot / 2 : -bet);
@@ -82,6 +83,9 @@
     lines.forEach(text => verdict.append(el('p', null, text)));
   };
   const idle = () => {
+    chartObserver?.disconnect();
+    if (chartObserver) paint(1);
+    chartObserver = null;
     timers.forEach(clearTimeout);
     timers = [];
     lock(false);
@@ -98,6 +102,7 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     const css = getComputedStyle(root);
+    const enhanced = !!document.querySelector('.with-studies');
     const [ink, muted, line, accent] = ['--ink', '--muted', '--line', '--accent'].map(token => css.getPropertyValue(token).trim());
     const pad = { l: 8, r: 8, t: 14, b: 22 };
     const latest = runs[runs.length - 1];
@@ -134,6 +139,22 @@
       for (let n = 0; n < count; n += 1) ctx.lineTo(x(n + 1), y(run.data[n]));
       ctx.stroke();
       if (isLatest) {
+        if (enhanced) {
+          ctx.save();
+          ctx.lineTo(x(count), y(0));
+          const wash = ctx.createLinearGradient(0, y(0), 0, y(run.data[count - 1]));
+          wash.addColorStop(0, accent + '00');
+          wash.addColorStop(1, accent + '55');
+          ctx.fillStyle = wash;
+          ctx.fill();
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = accent;
+          ctx.font = '12px Plex, monospace';
+          ctx.fillText(`${count.toLocaleString('en-US')} / 1,000`, x(0) + 3, 21);
+          ctx.beginPath(); ctx.arc(x(count), y(run.data[count - 1]), 6, 0, 2 * Math.PI); ctx.fill();
+          ctx.restore();
+        }
         ctx.fillStyle = accent;
         ctx.beginPath(); ctx.arc(x(count), y(run.data[count - 1]), 3.5, 0, 6.2832); ctx.fill();
       }
@@ -141,10 +162,12 @@
     ctx.globalAlpha = 1;
   };
   const animate = () => {
-    if (!ctx || reduced) { paint(1); return; }
+    if (!ctx || reduced || root.closest('.motion-still')) { paint(1); return; }
     const start = performance.now();
+    const activeRun = runs.at(-1);
     const frame = now => {
-      const t = Math.min((now - start) / 1700, 1);
+      if (runs.at(-1) !== activeRun) return;
+      const t = root.closest('.motion-still') ? 1 : Math.min((now - start) / 1700, 1);
       paint(1 - (1 - t) ** 3);
       if (t < 1) requestAnimationFrame(frame);
     };
@@ -170,7 +193,17 @@
       const data = Array.from({ length: HANDS }, () => (total += result(draw(), bet)));
       runs.push({ data, ev });
       if (runs.length > 7) runs.shift();
-      animate();
+      // On a phone the chart sits below the buttons. Save the reveal until it's in view.
+      if (document.querySelector('.with-studies') && !reduced && !root.closest('.motion-still')) {
+        chartObserver?.disconnect();
+        chartObserver = new IntersectionObserver(([entry], observer) => {
+          if (observer !== chartObserver || entry.intersectionRatio < .35) return;
+          observer.disconnect();
+          chartObserver = null;
+          animate();
+        }, { threshold: .35 });
+        chartObserver.observe(canvas);
+      } else animate();
       timers.push(later(() => {
         const good = (choice === 'call') === (ev > 0);
         const headline = choice === 'call' ? (good ? 'Good call.' : 'Losing call.') : (good ? 'Good fold.' : 'That fold cost you.');

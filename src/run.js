@@ -257,6 +257,12 @@
   root.classList.add('live');
   bindTickets();
 
+  // Only the opt-in comparison replaces the background field.
+  if (new URLSearchParams(location.search).has('motion')) {
+    import('./motion.js');
+    return;
+  }
+
   // Background field: a dot grid that brightens near the cursor and ripples when a stage starts.
   const canvas = document.querySelector('.stage-field');
   const ctx = !reduced && window.matchMedia && window.requestAnimationFrame ? canvas?.getContext?.('2d') : null;
